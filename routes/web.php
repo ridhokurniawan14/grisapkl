@@ -183,7 +183,18 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/cetak/surat-pengantar/{dudika_id}', [PrintController::class, 'suratPengantar'])->name('cetak.surat-pengantar');
     Route::get('/cetak/laporan-lengkap/{id}', [PrintController::class, 'cetakLaporanLengkap'])->name('cetak.laporan-siswa');
     Route::get('/cetak/rekap-monitoring', [PrintController::class, 'cetakRekapMonitoring'])->name('cetak.rekap-monitoring');
-}); // <-- Akhir dari Grup Middleware Auth
+    Route::get('/cetak/belum-dinilai/{major}', function (\App\Models\Major $major) {
+        $students = \App\Support\PenilaianProgress::belumDinilai($major->id);
+        $school   = SchoolProfile::first();
+
+        $pdf = Pdf::loadView('pdf.belum-dinilai', compact('major', 'students', 'school'))
+            ->setPaper('a4', 'portrait');
+
+        $fileName = 'Belum_Dinilai_' . \Illuminate\Support\Str::slug($major->name, '_') . '_' . now()->format('Ymd') . '.pdf';
+
+        return $pdf->download($fileName);
+    })->middleware('role:super_admin|humas')->name('cetak.belum-dinilai');
+    }); // <-- Akhir dari Grup Middleware Auth
 
 // ==========================================================
 // RUTE PUBLIK (TIDAK PERLU LOGIN)

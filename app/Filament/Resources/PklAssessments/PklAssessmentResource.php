@@ -48,7 +48,12 @@ class PklAssessmentResource extends Resource
             //
         ];
     }
-
+    public static function getWidgets(): array
+    {
+        return [
+            Widgets\ProgressPenilaianJurusan::class,
+        ];
+    }
     public static function getPages(): array
     {
         return [
