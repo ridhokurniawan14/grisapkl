@@ -40,3 +40,26 @@ if (!function_exists('formatStudentName')) {
         return implode(' ', $result);
     }
 }
+
+if (!function_exists('getBase64Image')) {
+    /**
+     * Ubah file gambar di storage public menjadi data URI base64 (untuk DomPDF).
+     * Dipakai oleh view pdf/laporan/*.
+     */
+    function getBase64Image($path)
+    {
+        if (!$path) {
+            return null;
+        }
+        if (str_starts_with($path, 'data:image')) {
+            return $path;
+        }
+        $fullPath = public_path('storage/' . $path);
+        if (file_exists($fullPath) && !is_dir($fullPath)) {
+            $ext = pathinfo($fullPath, PATHINFO_EXTENSION);
+            $data = file_get_contents($fullPath);
+            return 'data:image/' . $ext . ';base64,' . base64_encode($data);
+        }
+        return null;
+    }
+}

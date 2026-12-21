@@ -49,8 +49,27 @@
         </div>
     </div>
 
+    {{-- Ringkasan & filter Presentasi PKL --}}
+    <div class="mt-4 bg-white border border-slate-200 rounded-2xl p-3 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px] text-rose-600">slideshow</span>
+                <span class="text-[12px] font-extrabold text-slate-700">Presentasi PKL</span>
+            </div>
+            <span class="text-[11px] font-bold text-slate-500">{{ $totalPresentasi }} / {{ $totalSiswa }} sudah upload</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+            @foreach (['semua' => 'Semua', 'sudah' => 'Sudah Upload', 'belum' => 'Belum Upload'] as $key => $label)
+                <button wire:click="$set('filterPresentasi', '{{ $key }}')"
+                    class="py-1.5 rounded-xl text-[11px] font-bold transition-all {{ $filterPresentasi === $key ? 'bg-[#3525cd] text-white' : 'bg-slate-50 text-slate-600 border border-slate-200' }}">
+                    {{ $label }}
+                </button>
+            @endforeach
+        </div>
+    </div>
+
     <div
-        class="mt-4 flex gap-2 overflow-x-auto -mx-4 px-4 pb-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+        class="mt-3 flex gap-2 overflow-x-auto -mx-4 px-4 pb-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
         <button wire:click="$set('filterDudika', 'Semua Instansi')"
             class="shrink-0 px-4 py-2 rounded-full text-[12px] font-bold transition-all shadow-sm {{ $filterDudika === 'Semua Instansi' ? 'bg-[#3525cd] text-white border border-[#3525cd]' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50' }}">
             Semua Instansi
@@ -93,6 +112,15 @@
                                     • <span class="text-red-500 italic font-bold">Bidang keahlian belum diisi</span>
                                 @endif
                             </p>
+                            @if ($siswa['presentation_url'])
+                                <span class="inline-flex items-center gap-0.5 mt-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-600 border border-emerald-100">
+                                    <span class="material-symbols-outlined text-[12px]">check_circle</span> Presentasi Sudah Upload
+                                </span>
+                            @else
+                                <span class="inline-flex items-center gap-0.5 mt-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-50 text-red-500 border border-red-100">
+                                    <span class="material-symbols-outlined text-[12px]">schedule</span> Presentasi Belum Upload
+                                </span>
+                            @endif
                         </div>
                     </div>
 
@@ -169,6 +197,30 @@
                             </div>
                         </div>
                         {{-- ─────────────────────────────────────────────────── --}}
+
+                        {{-- File Presentasi PKL --}}
+                        <div class="mb-4 pb-4 border-b border-slate-100">
+                            <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-2 pl-1">
+                                File Presentasi PKL</p>
+                            @if ($siswa['presentation_url'])
+                                <a href="{{ $siswa['presentation_url'] }}" target="_blank"
+                                    class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 hover:bg-slate-100 active:scale-[0.98] transition-all">
+                                    <span class="material-symbols-outlined text-[22px] text-red-500">picture_as_pdf</span>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-[12px] font-bold text-slate-700 truncate">
+                                            {{ $siswa['presentation_name'] ?? 'presentasi.pdf' }}</p>
+                                        <p class="text-[10px] text-slate-400">Diupload {{ $siswa['presentation_uploaded_at'] ?? '-' }}</p>
+                                    </div>
+                                    <span class="text-[11px] font-bold text-[#3525cd] flex items-center gap-0.5">Lihat
+                                        <span class="material-symbols-outlined text-[16px]">open_in_new</span></span>
+                                </a>
+                            @else
+                                <div class="flex items-center gap-2 bg-red-50 border border-red-100 rounded-xl px-3 py-2.5 text-red-500">
+                                    <span class="material-symbols-outlined text-[18px]">upload_file</span>
+                                    <span class="text-[12px] font-bold">Siswa belum upload file presentasi</span>
+                                </div>
+                            @endif
+                        </div>
 
                         <div class="mb-4 pb-4 border-b border-slate-100 flex flex-col gap-2">
 

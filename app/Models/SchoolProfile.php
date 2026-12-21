@@ -14,6 +14,11 @@ class SchoolProfile extends Model
 
     protected $guarded = [];
 
+    protected $casts = [
+        'presentation_upload_start' => 'date',
+        'presentation_upload_end'   => 'date',
+    ];
+
     protected static function booted()
     {
         static::updating(function ($profile) {
@@ -41,5 +46,32 @@ class SchoolProfile extends Model
             ->logUnguarded()
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
+    }
+
+    /**
+     * Apakah jadwal upload presentasi PKL sedang dibuka?
+     * Terbuka mulai awal hari tanggal mulai s/d akhir hari tanggal selesai.
+     */
+    public function isPresentationUploadOpen(): bool
+    {
+        if (!$this->presentation_upload_start || !$this->presentation_upload_end) {
+            return false;
+        }
+
+        return now()->between(
+            $this->presentation_upload_start->copy()->startOfDay(),
+            $this->presentation_upload_end->copy()->endOfDay()
+        );
+    }
+
+    /** Teks jadwal, misal: "1 Jan 2027 s/d 15 Jan 2027" (null jika belum diatur) */
+    public function presentationScheduleText(): ?string
+    {
+        if (!$this->presentation_upload_start || !$this->presentation_upload_end) {
+            return null;
+        }
+
+        return $this->presentation_upload_start->translatedFormat('d M Y')
+            . ' s/d ' . $this->presentation_upload_end->translatedFormat('d M Y');
     }
 }

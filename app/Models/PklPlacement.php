@@ -12,6 +12,20 @@ class PklPlacement extends Model
 
     protected $guarded = [];
 
+    protected $casts = [
+        'presentation_uploaded_at' => 'datetime',
+    ];
+
+    protected static function booted()
+    {
+        // Hapus file presentasi dari storage saat penempatan dihapus
+        static::deleted(function ($placement) {
+            if ($placement->presentation_path) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($placement->presentation_path);
+            }
+        });
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
@@ -58,5 +72,10 @@ class PklPlacement extends Model
     public function pklAssessment()
     {
         return $this->hasOne(PklAssessment::class);
+    }
+
+    public function hasPresentation(): bool
+    {
+        return !empty($this->presentation_path);
     }
 }

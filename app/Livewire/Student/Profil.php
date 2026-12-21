@@ -9,6 +9,7 @@ use Livewire\WithFileUploads; // WAJIB UNTUK UPLOAD
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use App\Models\PklPlacement;
+use App\Models\SchoolProfile;
 
 #[Layout('components.layouts.app')]
 #[Title('Profil Siswa - PKL Connect')]
@@ -19,6 +20,7 @@ class Profil extends Component
     public $pklPlacement;
     public $student;
     public $newProfilePhoto; // Penampung foto baru
+    public $presentationFile; // Penampung file presentasi (PDF)
 
     public function mount()
     {
@@ -86,6 +88,79 @@ class Profil extends Component
             $this->student->refresh();
         }
     }
+    // =========================================================
+    // UPLOAD / GANTI FILE PRESENTASI PKL (PDF)
+    // =========================================================
+    // Validasi langsung saat file dipilih, supaya siswa tahu lebih awal
+    public function updatedPresentationFile()
+    {
+        try {
+            $this->validateOnly('presentationFile', [
+                'presentationFile' => 'nullable|file|mimes:pdf|max:10240',
+            ], [
+                'presentationFile.mimes' => 'File harus berformat PDF.',
+                'presentationFile.max'   => 'Ukuran file maksimal 10 MB.',
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->reset('presentationFile');
+            throw $e;
+        }
+    }
+
+    public function savePresentation()
+    {
+        $this->validate([
+            'presentationFile' => 'required|file|mimes:pdf|max:10240', // Maks 10MB
+        ], [
+            'presentationFile.required'  => 'Pilih file PDF terlebih dahulu.',
+            'presentationFile.mimes'     => 'File harus berformat PDF.',
+            'presentationFile.max'       => 'Ukuran file maksimal 10 MB.',
+        ]);
+
+        $student = \App\Models\Student::where('user_id', Auth::id())->first();
+
+        // Siswa nonaktif tidak boleh upload
+        if (!$student || !$student->is_active) {
+            $this->reset('presentationFile');
+            $this->addError('presentationFile', 'Akun kamu tidak aktif. Hubungi admin.');
+            return;
+        }
+
+        // Jadwal upload harus sedang dibuka admin
+        $school = SchoolProfile::first();
+        if (!$school || !$school->isPresentationUploadOpen()) {
+            $this->reset('presentationFile');
+            $this->addError('presentationFile', 'Jadwal upload presentasi sedang ditutup.');
+            return;
+        }
+
+        $placement = $student->currentPlacement();
+        if (!$placement) {
+            $this->reset('presentationFile');
+            $this->addError('presentationFile', 'Kamu belum memiliki penempatan PKL.');
+            return;
+        }
+
+        $oldPath = $placement->presentation_path;
+        $path = $this->presentationFile->store('presentasi', 'public');
+
+        $placement->update([
+            'presentation_path'          => $path,
+            'presentation_original_name' => mb_substr($this->presentationFile->getClientOriginalName(), 0, 250),
+            'presentation_uploaded_at'   => now(),
+        ]);
+
+        // Hapus file lama setelah file baru tersimpan
+        if ($oldPath && $oldPath !== $path) {
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        $this->reset('presentationFile');
+        session()->flash('presentation_success', $oldPath
+            ? 'File presentasi berhasil diganti!'
+            : 'File presentasi berhasil diupload!');
+    }
+
     public function logout()
     {
         Auth::logout();
@@ -96,6 +171,12 @@ class Profil extends Component
 
     public function render()
     {
-        return view('livewire.student.profil');
+        $school = SchoolProfile::first();
+
+        return view('livewire.student.profil', [
+            'presentationPlacement' => $this->student?->currentPlacement(),
+            'presentationOpen'      => (bool) $school?->isPresentationUploadOpen(),
+            'presentationSchedule'  => $school?->presentationScheduleText(),
+        ]);
     }
 }

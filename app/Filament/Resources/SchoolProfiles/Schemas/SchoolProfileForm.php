@@ -163,6 +163,33 @@ class SchoolProfileForm
                                     ->default(true)
                                     ->onColor('success')
                                     ->offColor('danger'),
+
+                                // ==========================================
+                                // JADWAL UPLOAD PRESENTASI PKL (PDF) SISWA
+                                // ==========================================
+                                \Filament\Schemas\Components\Section::make('Jadwal Upload Presentasi PKL')
+                                    ->description('Siswa hanya bisa upload / ganti file presentasi (PDF) di antara tanggal ini. Kosongkan untuk menutup upload.')
+                                    ->icon('heroicon-m-presentation-chart-bar')
+                                    ->schema([
+                                        Grid::make(2)->schema([
+                                            \Filament\Forms\Components\DatePicker::make('presentation_upload_start')
+                                                ->label('Dibuka Mulai Tanggal')
+                                                ->native(false)
+                                                ->displayFormat('d F Y')
+                                                ->closeOnDateSelection()
+                                                ->requiredWith('presentation_upload_end'),
+
+                                            \Filament\Forms\Components\DatePicker::make('presentation_upload_end')
+                                                ->label('Ditutup Setelah Tanggal')
+                                                ->native(false)
+                                                ->displayFormat('d F Y')
+                                                ->closeOnDateSelection()
+                                                ->requiredWith('presentation_upload_start')
+                                                ->afterOrEqual('presentation_upload_start')
+                                                ->helperText('Upload masih bisa dilakukan sampai pukul 23:59 di tanggal ini.'),
+                                        ]),
+                                    ])
+                                    ->columnSpanFull(),
                             ]),
                     ])->columnSpanFull(),
             ]);

@@ -51,4 +51,16 @@ class Student extends Model
     {
         return $this->hasMany(PklPlacement::class);
     }
+
+    /**
+     * Penempatan PKL yang dipakai saat ini: utamakan yang berstatus Aktif,
+     * lalu yang paling baru.
+     */
+    public function currentPlacement(): ?PklPlacement
+    {
+        return $this->pklPlacements()
+            ->orderByRaw("CASE WHEN status = 'Aktif' THEN 0 ELSE 1 END")
+            ->latest('id')
+            ->first();
+    }
 }

@@ -428,6 +428,121 @@
                 <span class="material-symbols-outlined text-[20px] text-orange-500">lock_reset</span> Ubah Password
             </a>
 
+            {{-- ===================================================== --}}
+            {{-- PRESENTASI PKL (PDF)                                   --}}
+            {{-- ===================================================== --}}
+            @php
+                $hasPresentation = !empty($presentationPlacement?->presentation_path);
+            @endphp
+            <div x-data="{ uploading: false, progress: 0 }"
+                x-on:livewire-upload-start="uploading = true; progress = 0"
+                x-on:livewire-upload-finish="uploading = false"
+                x-on:livewire-upload-cancel="uploading = false"
+                x-on:livewire-upload-error="uploading = false"
+                x-on:livewire-upload-progress="progress = $event.detail.progress"
+                class="w-full bg-white border border-slate-200 rounded-[1rem] shadow-sm p-4">
+
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <div class="w-9 h-9 rounded-full bg-rose-50 flex items-center justify-center text-rose-600 shrink-0">
+                            <span class="material-symbols-outlined text-[20px]">slideshow</span>
+                        </div>
+                        <div>
+                            <p class="text-[13px] font-extrabold text-slate-800 leading-tight">Presentasi PKL (PDF)</p>
+                            <p class="text-[11px] font-medium text-slate-400 leading-tight mt-0.5">
+                                @if ($presentationSchedule)
+                                    Jadwal: {{ $presentationSchedule }}
+                                @else
+                                    Jadwal upload belum dibuka admin
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+                    @if ($hasPresentation)
+                        <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-600 border border-emerald-100">Sudah Upload</span>
+                    @else
+                        <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-50 text-red-500 border border-red-100">Belum Upload</span>
+                    @endif
+                </div>
+
+                {{-- Info file yang sudah diupload --}}
+                @if ($hasPresentation)
+                    <a href="{{ Storage::url($presentationPlacement->presentation_path) }}" target="_blank"
+                        class="mt-3 flex items-center gap-2 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2 hover:bg-slate-100 transition-colors">
+                        <span class="material-symbols-outlined text-[20px] text-red-500">picture_as_pdf</span>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-[12px] font-bold text-slate-700 truncate">
+                                {{ $presentationPlacement->presentation_original_name ?? 'presentasi.pdf' }}</p>
+                            <p class="text-[10px] text-slate-400">Diupload
+                                {{ $presentationPlacement->presentation_uploaded_at?->translatedFormat('d M Y, H:i') ?? '-' }}
+                            </p>
+                        </div>
+                        <span class="material-symbols-outlined text-[18px] text-slate-400">open_in_new</span>
+                    </a>
+                @endif
+
+                @if (session()->has('presentation_success'))
+                    <p class="mt-2 text-[11px] font-bold text-emerald-600">{{ session('presentation_success') }}</p>
+                @endif
+                @error('presentationFile')
+                    <p class="mt-2 text-[11px] font-bold text-red-500">{{ $message }}</p>
+                @enderror
+
+                {{-- Progress upload --}}
+                <div x-show="uploading" x-cloak class="mt-3">
+                    <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-[#3525cd] transition-all" :style="`width: ${progress}%`"></div>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-1" x-text="`Mengunggah... ${progress}%`"></p>
+                </div>
+
+                @if (!$presentationPlacement)
+                    <button disabled
+                        class="mt-3 w-full h-11 bg-gray-200 text-gray-500 cursor-not-allowed text-[13px] font-bold rounded-[1rem] flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined text-[18px]">block</span> Belum Ada Penempatan PKL
+                    </button>
+                @elseif ($presentationOpen)
+                    <input type="file" id="presentation-upload-input" wire:model="presentationFile"
+                        accept="application/pdf,.pdf" class="hidden" />
+
+                    @if ($presentationFile)
+                        {{-- File sudah dipilih, konfirmasi simpan --}}
+                        <div class="mt-3 flex items-center gap-2 bg-indigo-50 border border-indigo-100 rounded-xl px-3 py-2">
+                            <span class="material-symbols-outlined text-[18px] text-[#3525cd]">description</span>
+                            <p class="flex-1 min-w-0 text-[12px] font-bold text-slate-700 truncate">
+                                {{ $presentationFile->getClientOriginalName() }}</p>
+                        </div>
+                        <div class="mt-2 grid grid-cols-2 gap-2">
+                            <button type="button" wire:click="$set('presentationFile', null)"
+                                class="h-11 bg-white border border-slate-200 text-slate-600 text-[13px] font-bold rounded-[1rem] active:scale-95 transition-all">
+                                Batal
+                            </button>
+                            <button type="button" wire:click="savePresentation" wire:loading.attr="disabled"
+                                wire:target="savePresentation"
+                                class="h-11 bg-[#3525cd] hover:bg-[#2c1eb3] disabled:opacity-60 text-white text-[13px] font-bold rounded-[1rem] flex items-center justify-center gap-1.5 active:scale-95 transition-all">
+                                <span wire:loading.remove wire:target="savePresentation"
+                                    class="material-symbols-outlined text-[18px]">cloud_upload</span>
+                                <span wire:loading.remove wire:target="savePresentation">Simpan</span>
+                                <span wire:loading wire:target="savePresentation">Menyimpan...</span>
+                            </button>
+                        </div>
+                    @else
+                        <label for="presentation-upload-input" x-show="!uploading"
+                            class="mt-3 w-full h-11 cursor-pointer {{ $hasPresentation ? 'bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200' : 'bg-[#3525cd] hover:bg-[#2c1eb3] text-white' }} text-[13px] font-bold rounded-[1rem] flex items-center justify-center gap-2 active:scale-95 transition-all">
+                            <span class="material-symbols-outlined text-[18px]">{{ $hasPresentation ? 'sync' : 'upload_file' }}</span>
+                            {{ $hasPresentation ? 'Ganti File Presentasi' : 'Upload Presentasi (PDF)' }}
+                        </label>
+                        <p class="text-[10px] text-slate-400 text-center mt-1.5">Format PDF, maksimal 10 MB</p>
+                    @endif
+                @else
+                    <button disabled
+                        class="mt-3 w-full h-11 bg-gray-200 text-gray-500 cursor-not-allowed text-[13px] font-bold rounded-[1rem] flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined text-[18px]">lock_clock</span>
+                        {{ $hasPresentation ? 'Ganti File Ditutup' : 'Upload Ditutup' }}
+                    </button>
+                @endif
+            </div>
+
             @if ($pklPlacement?->file_laporan_path && $pklPlacement?->pengesah_ks_nama)
                 {{-- PERBAIKAN SAKTI UNTUK IOS PWA: Unduh via Javascript Fetch (Blob) --}}
                 <div x-data="{

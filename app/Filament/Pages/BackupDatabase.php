@@ -9,7 +9,6 @@ use Filament\Notifications\Notification;
 use App\Models\User;
 use BackedEnum;
 use Filament\Support\Icons\Heroicon;
-use Spatie\DbDumper\Databases\MySql;
 
 class BackupDatabase extends Page
 {
@@ -35,22 +34,24 @@ class BackupDatabase extends Page
                 ->action(function () {
                     try {
                         $fileName = 'backup-grisa-' . date('Y-m-d-H-i-s') . '.sql';
-                        $path = storage_path('app/public/' . $fileName);
+                        // Simpan di folder privat (bukan storage/app/public yang bisa diakses lewat URL)
+                        $dir = storage_path('app/backup-temp');
+                        if (!is_dir($dir)) {
+                            mkdir($dir, 0755, true);
+                        }
+                        $path = $dir . DIRECTORY_SEPARATOR . $fileName;
 
-                        MySql::create()
-                            ->setDbName(env('DB_DATABASE'))
-                            ->setUserName(env('DB_USERNAME'))
-                            ->setPassword(env('DB_PASSWORD') ?? '')
-                            // ->setDumpBinaryPath('C:\laragon\bin\mysql\mysql-8.0.30-winx64\bin') // Buka komen ini jika error mysqldump tidak ditemukan (sesuaikan path MySQL Herd kamu)
-                            ->dumpToFile($path);
+                        $method = \App\Support\DatabaseBackup::dumpToFile($path);
 
                         Notification::make()
                             ->title('Backup Berhasil Dibuat!')
+                            ->body($method === 'mysqldump' ? 'Dibuat dengan mysqldump.' : 'Dibuat dengan metode PHP (mysqldump tidak tersedia).')
                             ->success()
                             ->send();
 
                         return response()->download($path)->deleteFileAfterSend(true);
-                    } catch (\Exception $e) {
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::error('Backup database gagal: ' . $e->getMessage());
                         Notification::make()
                             ->title('Gagal melakukan backup!')
                             ->body($e->getMessage())

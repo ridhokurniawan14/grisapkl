@@ -20,6 +20,7 @@ class Siswa extends Component
 {
     public $search = '';
     public $filterDudika = 'Semua Instansi';
+    public $filterPresentasi = 'semua'; // semua | sudah | belum
 
     // =========================================================
     // FUNGSI AKSI: VALIDASI & GENERATE PDF
@@ -127,6 +128,7 @@ class Siswa extends Component
                 'siswaList'  => collect(),
                 'dudikaList' => [],
                 'totalSiswa' => 0,
+                'totalPresentasi' => 0,
             ]);
         }
 
@@ -251,12 +253,20 @@ class Siswa extends Component
                 'is_validated'             => $isValidated,
                 'file_laporan_path'        => $fileLaporanPath,
                 'file_laporan_url'         => $fileLaporanUrl,
+                'presentation_url'         => $placement?->presentation_path ? Storage::url($placement->presentation_path) : null,
+                'presentation_name'        => $placement?->presentation_original_name,
+                'presentation_uploaded_at' => $placement?->presentation_uploaded_at?->translatedFormat('d M Y, H:i'),
             ];
         });
 
         $dudikaList = $allSiswa->pluck('dudika_name')->filter()->unique()->values()->toArray();
 
         $filteredSiswa = $allSiswa->filter(function ($item) {
+            $matchPresentasi = $this->filterPresentasi === 'semua'
+                || ($this->filterPresentasi === 'sudah' && $item['presentation_url'])
+                || ($this->filterPresentasi === 'belum' && !$item['presentation_url']);
+            if (!$matchPresentasi) return false;
+
             $matchSearch = empty($this->search)
                 || stripos($item['name'], $this->search) !== false;
             $matchDudika = $this->filterDudika === 'Semua Instansi'
@@ -268,6 +278,7 @@ class Siswa extends Component
             'siswaList'  => $filteredSiswa,
             'dudikaList' => $dudikaList,
             'totalSiswa' => $allSiswa->count(),
+            'totalPresentasi' => $allSiswa->filter(fn ($i) => $i['presentation_url'])->count(),
         ]);
     }
 

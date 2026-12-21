@@ -55,23 +55,8 @@
 <body>
 
     @php
-        function getBase64Image($path)
-        {
-            if (!$path) {
-                return null;
-            }
-            if (str_starts_with($path, 'data:image')) {
-                return $path;
-            }
-            $fullPath = public_path('storage/' . $path);
-            if (file_exists($fullPath) && !is_dir($fullPath)) {
-                $ext = pathinfo($fullPath, PATHINFO_EXTENSION);
-                $data = file_get_contents($fullPath);
-                return 'data:image/' . $ext . ';base64,' . base64_encode($data);
-            }
-            return null;
-        }
-
+        // getBase64Image() ada di app/Helpers/helpers.php (tidak boleh dideklarasikan di view,
+        // karena queue worker merender view ini berkali-kali dalam satu proses)
         $coverBase64 = getBase64Image($school->cover_laporan_path ?? '');
         $logoBase64 = getBase64Image($school->logo_path ?? '');
         $ttdGuruBase64 = getBase64Image($placement->teacher->signature_path ?? '');
