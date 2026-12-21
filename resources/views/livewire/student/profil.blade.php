@@ -496,6 +496,17 @@
                     <p class="text-[10px] text-slate-400 mt-1" x-text="`Mengunggah... ${progress}%`"></p>
                 </div>
 
+                {{-- Catatan ukuran file --}}
+                @if ($presentationPlacement)
+                    <div class="mt-3 flex items-start gap-1.5 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2 text-amber-700">
+                        <span class="material-symbols-outlined text-[16px] shrink-0 mt-px">info</span>
+                        <p class="text-[11px] font-semibold leading-snug">
+                            File wajib <b>PDF</b> dengan ukuran <b>di bawah 5 MB</b>. Jika lebih besar, kompres dulu
+                            (misal lewat ilovepdf.com / smallpdf.com).
+                        </p>
+                    </div>
+                @endif
+
                 @if (!$presentationPlacement)
                     <button disabled
                         class="mt-3 w-full h-11 bg-gray-200 text-gray-500 cursor-not-allowed text-[13px] font-bold rounded-[1rem] flex items-center justify-center gap-2">
@@ -532,7 +543,6 @@
                             <span class="material-symbols-outlined text-[18px]">{{ $hasPresentation ? 'sync' : 'upload_file' }}</span>
                             {{ $hasPresentation ? 'Ganti File Presentasi' : 'Upload Presentasi (PDF)' }}
                         </label>
-                        <p class="text-[10px] text-slate-400 text-center mt-1.5">Format PDF, maksimal 10 MB</p>
                     @endif
                 @else
                     <button disabled

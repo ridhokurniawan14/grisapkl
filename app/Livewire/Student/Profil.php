@@ -96,10 +96,10 @@ class Profil extends Component
     {
         try {
             $this->validateOnly('presentationFile', [
-                'presentationFile' => 'nullable|file|mimes:pdf|max:10240',
+                'presentationFile' => 'nullable|file|mimes:pdf|max:5120',
             ], [
                 'presentationFile.mimes' => 'File harus berformat PDF.',
-                'presentationFile.max'   => 'Ukuran file maksimal 10 MB.',
+                'presentationFile.max'   => 'Ukuran file terlalu besar. Maksimal 5 MB, silakan kompres PDF-nya dulu.',
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             $this->reset('presentationFile');
@@ -110,11 +110,11 @@ class Profil extends Component
     public function savePresentation()
     {
         $this->validate([
-            'presentationFile' => 'required|file|mimes:pdf|max:10240', // Maks 10MB
+            'presentationFile' => 'required|file|mimes:pdf|max:5120', // Maks 5MB (hemat storage server)
         ], [
             'presentationFile.required'  => 'Pilih file PDF terlebih dahulu.',
             'presentationFile.mimes'     => 'File harus berformat PDF.',
-            'presentationFile.max'       => 'Ukuran file maksimal 10 MB.',
+            'presentationFile.max'       => 'Ukuran file terlalu besar. Maksimal 5 MB, silakan kompres PDF-nya dulu.',
         ]);
 
         $student = \App\Models\Student::where('user_id', Auth::id())->first();
