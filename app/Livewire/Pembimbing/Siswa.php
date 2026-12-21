@@ -59,8 +59,7 @@ class Siswa extends Component
                     Storage::disk('public')->delete($placement->file_laporan_path);
                 }
             }
-            $placement->update(['file_laporan_path' => 'processing']);
-            GenerateLaporanPdfJob::dispatch($placement->id, Auth::id());
+            \App\Support\LaporanQueue::dispatch($placement, (int) Auth::id());
             session()->flash('success', 'Laporan sedang di-generate di latar belakang! Tunggu beberapa saat.');
         }
     }
@@ -253,6 +252,7 @@ class Siswa extends Component
                 'is_validated'             => $isValidated,
                 'file_laporan_path'        => $fileLaporanPath,
                 'file_laporan_url'         => $fileLaporanUrl,
+                'is_laporan_stuck'         => $placement ? \App\Support\LaporanQueue::isStuck($placement) : false,
                 'presentation_url'         => $placement?->presentation_path ? Storage::url($placement->presentation_path) : null,
                 'presentation_name'        => $placement?->presentation_original_name,
                 'presentation_uploaded_at' => $placement?->presentation_uploaded_at?->translatedFormat('d M Y, H:i'),

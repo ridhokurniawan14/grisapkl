@@ -263,7 +263,14 @@
                                             Validasi
                                         </button>
 
-                                        @if ($siswa['file_laporan_path'] === 'processing')
+                                        @if ($siswa['is_laporan_stuck'])
+                                            <button wire:click="generateLaporan({{ $siswa['placement_id'] }})"
+                                                wire:loading.attr="disabled"
+                                                class="w-full h-[46px] bg-red-500 hover:bg-red-600 text-white text-[12px] font-bold rounded-[1rem] shadow-sm active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                                                <span class="material-symbols-outlined text-[18px]">restart_alt</span>
+                                                Gagal, Ulangi
+                                            </button>
+                                        @elseif ($siswa['file_laporan_path'] === 'processing')
                                             <button disabled
                                                 class="w-full h-[46px] bg-slate-100 text-slate-500 text-[12px] font-bold rounded-[1rem] border border-slate-200 flex items-center justify-center gap-1.5 cursor-not-allowed">
                                                 <span

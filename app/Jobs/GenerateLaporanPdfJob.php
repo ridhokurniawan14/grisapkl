@@ -134,4 +134,20 @@ class GenerateLaporanPdfJob implements ShouldQueue
             throw $e; // ← lempar ulang biar queue catat sebagai failed job
         }
     }
+
+    /**
+     * Dipanggil queue saat job gagal total (termasuk worker crash / melebihi --tries).
+     * Reset status supaya tidak nyangkut di "processing" selamanya.
+     */
+    public function failed(?\Throwable $e): void
+    {
+        PklPlacement::where('id', $this->placementId)
+            ->where('file_laporan_path', 'processing')
+            ->update(['file_laporan_path' => null]);
+
+        \Illuminate\Support\Facades\Log::error('Job Generate Laporan gagal total', [
+            'placement_id' => $this->placementId,
+            'error'        => $e?->getMessage(),
+        ]);
+    }
 }

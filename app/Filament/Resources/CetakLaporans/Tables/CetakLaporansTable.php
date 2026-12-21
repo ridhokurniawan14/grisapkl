@@ -181,8 +181,30 @@ class CetakLaporansTable
                     ->icon('heroicon-m-arrow-path') // Ikon muter
                     ->color('gray')
                     ->disabled() // Tidak bisa diklik
-                    // Hanya muncul jika di database path-nya tertulis 'processing'
-                    ->visible(fn($record) => $record->file_laporan_path === 'processing'),
+                    // Hanya muncul jika di database path-nya tertulis 'processing' & job-nya masih antri
+                    ->visible(fn($record) => $record->file_laporan_path === 'processing' && !\App\Support\LaporanQueue::isStuck($record)),
+
+                // 1b. PROSES MACET: status processing tapi job-nya sudah hilang dari antrian
+                Action::make('generate_ulang_macet')
+                    ->label('Proses Macet - Generate Ulang')
+                    ->icon('heroicon-o-exclamation-triangle')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('Generate Ulang Laporan?')
+                    ->modalDescription('Proses sebelumnya gagal / terhenti. Laporan akan diproses ulang di latar belakang.')
+                    ->visible(fn($record) => \App\Support\LaporanQueue::isStuck($record))
+                    ->action(function ($record) {
+                        $placement = \App\Models\PklPlacement::find($record->getKey());
+                        if ($placement) {
+                            \App\Support\LaporanQueue::dispatch($placement, (int) \Illuminate\Support\Facades\Auth::id());
+                        }
+
+                        Notification::make()
+                            ->title('Mulai Diproses Ulang!')
+                            ->body('Sistem sedang merakit PDF. Silakan tunggu...')
+                            ->success()
+                            ->send();
+                    }),
 
                 // 1. LIHAT LAPORAN (Muncul kalau tervalidasi & file sudah digenerate)
                 Action::make('download_laporan')
