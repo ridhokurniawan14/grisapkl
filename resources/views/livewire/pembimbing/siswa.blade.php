@@ -115,6 +115,9 @@
                             @if ($siswa['presentation_url'])
                                 <span class="inline-flex items-center gap-0.5 mt-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-600 border border-emerald-100">
                                     <span class="material-symbols-outlined text-[12px]">check_circle</span> Presentasi Sudah Upload
+                                    @if ($siswa['presentation_uploaded_at'])
+                                        <span class="font-bold text-emerald-500">• {{ $siswa['presentation_uploaded_at'] }}</span>
+                                    @endif
                                 </span>
                             @else
                                 <span class="inline-flex items-center gap-0.5 mt-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-50 text-red-500 border border-red-100">
@@ -209,7 +212,10 @@
                                     <div class="flex-1 min-w-0">
                                         <p class="text-[12px] font-bold text-slate-700 truncate">
                                             {{ $siswa['presentation_name'] ?? 'presentasi.pdf' }}</p>
-                                        <p class="text-[10px] text-slate-400">Diupload {{ $siswa['presentation_uploaded_at'] ?? '-' }}</p>
+                                        <p class="text-[11px] font-semibold text-emerald-600 flex items-center gap-1 mt-0.5">
+                                            <span class="material-symbols-outlined text-[13px]">event_available</span>
+                                            Diupload {{ $siswa['presentation_uploaded_at'] ?? '-' }}
+                                        </p>
                                     </div>
                                     <span class="text-[11px] font-bold text-[#3525cd] flex items-center gap-0.5">Lihat
                                         <span class="material-symbols-outlined text-[16px]">open_in_new</span></span>
