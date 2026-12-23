@@ -192,6 +192,7 @@ class Siswa extends Component
                 'totalSiswa' => 0,
                 'totalPresentasi' => 0,
                 'nilai'      => null,
+                'presentationSchedule' => null,
             ]);
         }
 
@@ -199,6 +200,9 @@ class Siswa extends Component
             'user',
             'pklPlacements' => function ($q) use ($teacher) {
                 $q->where('teacher_id', $teacher->id)
+                    // Samakan dengan Student::currentPlacement(): Aktif dulu, lalu terbaru
+                    ->orderByRaw("CASE WHEN status = 'Aktif' THEN 0 ELSE 1 END")
+                    ->orderByDesc('id')
                     ->with(['dudika', 'journals', 'pklAssessment']);
             },
         ])
@@ -207,7 +211,19 @@ class Siswa extends Component
             })
             ->get();
 
-        $allSiswa = $studentsQuery->map(function ($student) use ($teacher) {
+        // File presentasi per siswa: ambil dari penempatan mana pun yang sudah ada file-nya
+        // (siswa upload ke penempatan Aktif terbaru, belum tentu sama dengan penempatan pertama)
+        $presentasiByStudent = PklPlacement::whereIn('student_id', $studentsQuery->pluck('id'))
+            ->whereNotNull('presentation_path')
+            ->orderByRaw("CASE WHEN status = 'Aktif' THEN 0 ELSE 1 END")
+            ->orderByDesc('id')
+            ->get(['id', 'student_id', 'status', 'presentation_path', 'presentation_original_name', 'presentation_uploaded_at'])
+            ->unique('student_id')
+            ->keyBy('student_id');
+
+        $allSiswa = $studentsQuery->map(function ($student) use ($teacher, $presentasiByStudent) {
+            $presentasi = $presentasiByStudent->get($student->id);
+
 
             $placement = $student->pklPlacements->first();
 
@@ -318,9 +334,9 @@ class Siswa extends Component
                 'file_laporan_url'         => $fileLaporanUrl,
                 'is_assessed'              => $placement?->pklAssessment !== null,
                 'is_laporan_stuck'         => $placement ? \App\Support\LaporanQueue::isStuck($placement) : false,
-                'presentation_url'         => $placement?->presentation_path ? Storage::url($placement->presentation_path) : null,
-                'presentation_name'        => $placement?->presentation_original_name,
-                'presentation_uploaded_at' => $placement?->presentation_uploaded_at?->translatedFormat('d M Y, H:i'),
+                'presentation_url'         => $presentasi ? Storage::url($presentasi->presentation_path) : null,
+                'presentation_name'        => $presentasi?->presentation_original_name,
+                'presentation_uploaded_at' => $presentasi?->presentation_uploaded_at?->translatedFormat('d M Y, H:i'),
             ];
         });
 
@@ -345,6 +361,7 @@ class Siswa extends Component
             'totalSiswa' => $allSiswa->count(),
             'totalPresentasi' => $allSiswa->filter(fn ($i) => $i['presentation_url'])->count(),
             'nilai'      => $this->nilaiPlacementId ? $this->buildNilai($this->nilaiPlacementId) : null,
+            'presentationSchedule' => SchoolProfile::first()?->presentationScheduleText(),
         ]);
     }
 

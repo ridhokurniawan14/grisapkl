@@ -223,7 +223,12 @@
                             @else
                                 <div class="flex items-center gap-2 bg-red-50 border border-red-100 rounded-xl px-3 py-2.5 text-red-500">
                                     <span class="material-symbols-outlined text-[18px]">upload_file</span>
-                                    <span class="text-[12px] font-bold">Siswa belum upload file presentasi</span>
+                                    <div>
+                                        <span class="text-[12px] font-bold block">Siswa belum upload file presentasi</span>
+                                        <span class="text-[10px] font-semibold text-red-400 block mt-0.5">
+                                            {{ $presentationSchedule ? 'Jadwal upload: ' . $presentationSchedule : 'Jadwal upload belum dibuka admin' }}
+                                        </span>
+                                    </div>
                                 </div>
                             @endif
                         </div>
@@ -368,7 +373,7 @@
                     <div class="w-full max-h-[88%] bg-white rounded-t-[1.75rem] sm:rounded-[1.75rem] sm:mx-3 flex flex-col overflow-hidden shadow-2xl">
 
                         {{-- Header --}}
-                        <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex items-start justify-between gap-3">
+                        <div class="shrink-0 px-5 pt-4 pb-3 border-b border-slate-100 flex items-start justify-between gap-3">
                             <div class="min-w-0">
                                 <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Nilai PKL</p>
                                 <h3 class="text-[16px] font-extrabold text-slate-800 leading-tight truncate">{{ $nilai['student_name'] }}</h3>
@@ -380,7 +385,7 @@
                             </button>
                         </div>
 
-                        <div class="overflow-y-auto px-5 py-4 flex flex-col gap-3">
+                        <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 space-y-3" style="-webkit-overflow-scrolling: touch;">
                             @if (!$nilai['has_assessment'])
                                 <div class="text-center py-8">
                                     <span class="material-symbols-outlined text-[44px] text-slate-300">hourglass_empty</span>
@@ -446,7 +451,7 @@
                             @endif
                         </div>
 
-                        <div class="px-5 py-3 border-t border-slate-100">
+                        <div class="shrink-0 px-5 py-3 border-t border-slate-100">
                             <button wire:click="tutupNilai"
                                 class="w-full h-11 bg-[#3525cd] hover:bg-[#2c1eb3] text-white text-[13px] font-bold rounded-[1rem] active:scale-95 transition-all">
                                 Tutup

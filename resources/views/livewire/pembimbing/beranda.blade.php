@@ -233,7 +233,7 @@
                         @click.self="detail = null" @keydown.escape.window="detail = null">
                         <template x-if="detail">
                             <div class="w-full max-h-[88%] bg-white rounded-t-[1.75rem] sm:rounded-[1.75rem] sm:mx-3 flex flex-col overflow-hidden shadow-2xl">
-                                <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex items-start justify-between gap-3">
+                                <div class="shrink-0 px-5 pt-4 pb-3 border-b border-slate-100 flex items-start justify-between gap-3">
                                     <div class="min-w-0">
                                         <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Detail DUDIKA</p>
                                         <h3 class="text-[16px] font-extrabold text-slate-800 leading-tight" x-text="detail.name"></h3>
@@ -244,7 +244,7 @@
                                     </button>
                                 </div>
 
-                                <div class="overflow-y-auto px-5 py-4 flex flex-col gap-3">
+                                <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 space-y-3" style="-webkit-overflow-scrolling: touch;">
                                     {{-- Alamat --}}
                                     <div class="flex items-start gap-3">
                                         <div class="w-9 h-9 shrink-0 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600">
@@ -315,7 +315,7 @@
                                     </div>
                                 </div>
 
-                                <div class="px-5 py-3 border-t border-slate-100 grid gap-2"
+                                <div class="shrink-0 px-5 py-3 border-t border-slate-100 grid gap-2"
                                     :class="detail.wa_phone ? 'grid-cols-2' : 'grid-cols-1'">
                                     <a x-show="detail.wa_phone" :href="'https://wa.me/' + detail.wa_phone" target="_blank"
                                         class="h-11 bg-[#25D366] hover:bg-[#20bd5a] text-white text-[13px] font-bold rounded-[1rem] flex items-center justify-center gap-1.5 active:scale-95 transition-all">
@@ -388,7 +388,7 @@
                         @click.self="siswa = null" @keydown.escape.window="siswa = null">
                         <template x-if="siswa">
                             <div class="w-full max-h-[88%] bg-white rounded-t-[1.75rem] sm:rounded-[1.75rem] sm:mx-3 flex flex-col overflow-hidden shadow-2xl">
-                                <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex items-start justify-between gap-3">
+                                <div class="shrink-0 px-5 pt-4 pb-3 border-b border-slate-100 flex items-start justify-between gap-3">
                                     <div class="min-w-0">
                                         <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Data Siswa</p>
                                         <h3 class="text-[16px] font-extrabold text-slate-800 leading-tight" x-text="siswa.name"></h3>
@@ -400,7 +400,7 @@
                                     </button>
                                 </div>
 
-                                <div class="overflow-y-auto px-5 py-4 flex flex-col gap-3">
+                                <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 space-y-3" style="-webkit-overflow-scrolling: touch;">
                                     {{-- Ringkasan kelengkapan --}}
                                     <div x-show="siswa.missing.length"
                                         class="bg-red-50 border border-red-100 rounded-2xl p-3 text-red-600">
@@ -430,7 +430,7 @@
                                     </template>
                                 </div>
 
-                                <div class="px-5 py-3 border-t border-slate-100 grid gap-2"
+                                <div class="shrink-0 px-5 py-3 border-t border-slate-100 grid gap-2"
                                     :class="siswa.wa_phone ? 'grid-cols-2' : 'grid-cols-1'">
                                     <a x-show="siswa.wa_phone" :href="'https://wa.me/' + siswa.wa_phone" target="_blank"
                                         class="h-11 bg-[#25D366] hover:bg-[#20bd5a] text-white text-[13px] font-bold rounded-[1rem] flex items-center justify-center gap-1.5 active:scale-95 transition-all">
