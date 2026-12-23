@@ -21,6 +21,7 @@ class Siswa extends Component
     public $search = '';
     public $filterDudika = 'Semua Instansi';
     public $filterPresentasi = 'semua'; // semua | sudah | belum
+    public ?int $nilaiPlacementId = null; // Penempatan yang sedang dilihat nilainya (modal)
 
     // =========================================================
     // FUNGSI AKSI: VALIDASI & GENERATE PDF
@@ -77,6 +78,68 @@ class Siswa extends Component
     }
 
     // =========================================================
+    // MODAL NILAI PKL SISWA
+    // =========================================================
+    public function lihatNilai($placementId)
+    {
+        $teacher = Auth::user()->teacher;
+
+        // Hanya boleh melihat nilai siswa bimbingannya sendiri
+        $allowed = $teacher && PklPlacement::where('id', $placementId)
+            ->where('teacher_id', $teacher->id)
+            ->exists();
+
+        $this->nilaiPlacementId = $allowed ? (int) $placementId : null;
+    }
+
+    public function tutupNilai()
+    {
+        $this->nilaiPlacementId = null;
+    }
+
+    /** Susun data nilai: rata-rata per Tujuan Pembelajaran + rincian indikator */
+    private function buildNilai(int $placementId): ?array
+    {
+        $placement = PklPlacement::with([
+            'student',
+            'dudika',
+            'pklAssessment.scores.assessmentIndicator.assessmentElement',
+        ])->find($placementId);
+
+        if (!$placement) return null;
+
+        $assessment = $placement->pklAssessment;
+        $scores     = $assessment?->scores ?? collect();
+
+        $groups = $scores
+            ->groupBy(fn ($s) => $s->assessmentIndicator?->assessmentElement?->tp_name
+                ?? $s->assessmentIndicator?->assessmentElement?->name
+                ?? 'Tujuan Pembelajaran Lainnya')
+            ->map(fn ($items, $tp) => [
+                'tp_name'    => $tp,
+                'element'    => $items->first()->assessmentIndicator?->assessmentElement?->name,
+                'avg'        => round($items->avg('score'), 2),
+                'indicators' => $items->map(fn ($s) => [
+                    'name'  => $s->assessmentIndicator?->name ?? '-',
+                    'score' => $s->score,
+                ])->values()->all(),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'student_name'     => $placement->student?->name ?? 'Siswa',
+            'dudika_name'      => $placement->dudika?->name ?? '-',
+            'has_assessment'   => (bool) $assessment && $scores->isNotEmpty(),
+            'assessed_at'      => $assessment?->updated_at?->translatedFormat('d M Y, H:i'),
+            'average'          => $scores->isNotEmpty() ? round($scores->avg('score'), 2) : null,
+            'groups'           => $groups,
+            'assessment_notes' => $assessment?->assessment_notes,
+            'attendance_notes' => $assessment?->attendance_notes,
+        ];
+    }
+
+    // =========================================================
     // HELPER: CEK KELENGKAPAN (Mengembalikan Array yg Kurang)
     // =========================================================
     private function checkCompleteness($placement, $student, $dudika, $teacher)
@@ -128,6 +191,7 @@ class Siswa extends Component
                 'dudikaList' => [],
                 'totalSiswa' => 0,
                 'totalPresentasi' => 0,
+                'nilai'      => null,
             ]);
         }
 
@@ -135,7 +199,7 @@ class Siswa extends Component
             'user',
             'pklPlacements' => function ($q) use ($teacher) {
                 $q->where('teacher_id', $teacher->id)
-                    ->with(['dudika', 'journals']);
+                    ->with(['dudika', 'journals', 'pklAssessment']);
             },
         ])
             ->whereHas('pklPlacements', function ($q) use ($teacher) {
@@ -252,6 +316,7 @@ class Siswa extends Component
                 'is_validated'             => $isValidated,
                 'file_laporan_path'        => $fileLaporanPath,
                 'file_laporan_url'         => $fileLaporanUrl,
+                'is_assessed'              => $placement?->pklAssessment !== null,
                 'is_laporan_stuck'         => $placement ? \App\Support\LaporanQueue::isStuck($placement) : false,
                 'presentation_url'         => $placement?->presentation_path ? Storage::url($placement->presentation_path) : null,
                 'presentation_name'        => $placement?->presentation_original_name,
@@ -279,6 +344,7 @@ class Siswa extends Component
             'dudikaList' => $dudikaList,
             'totalSiswa' => $allSiswa->count(),
             'totalPresentasi' => $allSiswa->filter(fn ($i) => $i['presentation_url'])->count(),
+            'nilai'      => $this->nilaiPlacementId ? $this->buildNilai($this->nilaiPlacementId) : null,
         ]);
     }
 

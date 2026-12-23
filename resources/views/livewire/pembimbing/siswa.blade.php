@@ -228,6 +228,24 @@
                             @endif
                         </div>
 
+                        {{-- Nilai PKL dari DUDIKA --}}
+                        <div class="mb-4 pb-4 border-b border-slate-100">
+                            <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-2 pl-1">
+                                Nilai PKL</p>
+                            @if ($siswa['is_assessed'])
+                                <button wire:click="lihatNilai({{ $siswa['placement_id'] }})"
+                                    wire:loading.attr="disabled" wire:target="lihatNilai({{ $siswa['placement_id'] }})"
+                                    class="w-full h-[44px] bg-indigo-50 hover:bg-indigo-100 text-[#3525cd] text-[13px] font-bold rounded-[1rem] border border-indigo-100 flex items-center justify-center gap-2 active:scale-95 transition-all">
+                                    <span class="material-symbols-outlined text-[18px]">grade</span> Lihat Nilai PKL
+                                </button>
+                            @else
+                                <div class="flex items-center gap-2 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2.5 text-amber-700">
+                                    <span class="material-symbols-outlined text-[18px]">hourglass_empty</span>
+                                    <span class="text-[12px] font-bold">Belum dinilai oleh DUDIKA</span>
+                                </div>
+                            @endif
+                        </div>
+
                         <div class="mb-4 pb-4 border-b border-slate-100 flex flex-col gap-2">
 
                             @if (!$siswa['is_complete'])
@@ -338,5 +356,106 @@
             </div>
         @endforelse
     </div>
+
+    {{-- ===================================================== --}}
+    {{-- MODAL NILAI PKL                                        --}}
+    {{-- ===================================================== --}}
+    @teleport('#app-canvas')
+        <div>
+            @if ($nilai)
+                <div class="absolute inset-0 z-[999] bg-black/50 flex items-end sm:items-center justify-center"
+                    wire:click.self="tutupNilai">
+                    <div class="w-full max-h-[88%] bg-white rounded-t-[1.75rem] sm:rounded-[1.75rem] sm:mx-3 flex flex-col overflow-hidden shadow-2xl">
+
+                        {{-- Header --}}
+                        <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Nilai PKL</p>
+                                <h3 class="text-[16px] font-extrabold text-slate-800 leading-tight truncate">{{ $nilai['student_name'] }}</h3>
+                                <p class="text-[11px] font-medium text-slate-500 truncate">{{ $nilai['dudika_name'] }}</p>
+                            </div>
+                            <button wire:click="tutupNilai"
+                                class="w-9 h-9 shrink-0 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center active:scale-90 transition-all">
+                                <span class="material-symbols-outlined text-[20px] text-slate-600">close</span>
+                            </button>
+                        </div>
+
+                        <div class="overflow-y-auto px-5 py-4 flex flex-col gap-3">
+                            @if (!$nilai['has_assessment'])
+                                <div class="text-center py-8">
+                                    <span class="material-symbols-outlined text-[44px] text-slate-300">hourglass_empty</span>
+                                    <p class="text-[13px] font-bold text-slate-600 mt-1">Belum dinilai oleh DUDIKA</p>
+                                </div>
+                            @else
+                                @php
+                                    $avg = $nilai['average'];
+                                    $avgColor = $avg >= 85 ? 'text-emerald-600 bg-emerald-50 border-emerald-100'
+                                        : ($avg >= 75 ? 'text-[#3525cd] bg-indigo-50 border-indigo-100'
+                                        : 'text-amber-600 bg-amber-50 border-amber-100');
+                                @endphp
+
+                                {{-- Rata-rata keseluruhan --}}
+                                <div class="rounded-2xl border p-4 flex items-center justify-between {{ $avgColor }}">
+                                    <div>
+                                        <p class="text-[11px] font-bold opacity-80">Rata-rata Nilai</p>
+                                        <p class="text-[10px] font-medium opacity-70 mt-0.5">Dinilai {{ $nilai['assessed_at'] ?? '-' }}</p>
+                                    </div>
+                                    <p class="text-[32px] font-extrabold leading-none">{{ number_format($avg, 2) }}</p>
+                                </div>
+
+                                {{-- Per Tujuan Pembelajaran --}}
+                                @foreach ($nilai['groups'] as $i => $g)
+                                    <div x-data="{ open: false }" class="border border-slate-200 rounded-2xl overflow-hidden">
+                                        <button @click="open = !open" class="w-full p-3 flex items-start gap-3 text-left hover:bg-slate-50">
+                                            <span class="w-6 h-6 shrink-0 rounded-full bg-slate-100 text-slate-600 text-[11px] font-extrabold flex items-center justify-center">{{ $i + 1 }}</span>
+                                            <div class="flex-1 min-w-0">
+                                                <p class="text-[12px] font-bold text-slate-800 leading-snug">{{ $g['tp_name'] }}</p>
+                                                <p class="text-[10px] font-semibold text-slate-400 mt-0.5">{{ count($g['indicators']) }} indikator &bull; ketuk untuk rincian</p>
+                                            </div>
+                                            <div class="flex items-center gap-1 shrink-0">
+                                                <span class="text-[15px] font-extrabold text-slate-800">{{ number_format($g['avg'], 2) }}</span>
+                                                <span class="material-symbols-outlined text-[18px] text-slate-400 transition-transform" :class="open ? 'rotate-180' : ''">expand_more</span>
+                                            </div>
+                                        </button>
+                                        <div x-show="open" x-collapse>
+                                            <div class="bg-slate-50 border-t border-slate-100 divide-y divide-slate-100">
+                                                @foreach ($g['indicators'] as $ind)
+                                                    <div class="px-3 py-2 flex items-start justify-between gap-3">
+                                                        <p class="text-[11px] font-medium text-slate-600 leading-snug">{{ $ind['name'] }}</p>
+                                                        <span class="text-[12px] font-extrabold text-slate-800 shrink-0">{{ $ind['score'] }}</span>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+
+                                {{-- Catatan --}}
+                                @if (!empty($nilai['assessment_notes']))
+                                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                                        <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1">Catatan Penilaian</p>
+                                        <p class="text-[12px] text-slate-700 leading-snug">{!! nl2br(e($nilai['assessment_notes'])) !!}</p>
+                                    </div>
+                                @endif
+                                @if (!empty($nilai['attendance_notes']))
+                                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                                        <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-1">Catatan Kehadiran</p>
+                                        <p class="text-[12px] text-slate-700 leading-snug">{!! nl2br(e($nilai['attendance_notes'])) !!}</p>
+                                    </div>
+                                @endif
+                            @endif
+                        </div>
+
+                        <div class="px-5 py-3 border-t border-slate-100">
+                            <button wire:click="tutupNilai"
+                                class="w-full h-11 bg-[#3525cd] hover:bg-[#2c1eb3] text-white text-[13px] font-bold rounded-[1rem] active:scale-95 transition-all">
+                                Tutup
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            @endif
+        </div>
+    @endteleport
 
 </div>

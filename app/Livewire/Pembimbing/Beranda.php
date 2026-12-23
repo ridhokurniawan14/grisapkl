@@ -66,7 +66,7 @@ class Beranda extends Component
             $isTeacherComplete = !empty($teacher->subject) && !empty($teacher->signature_path);
 
             // B. AMBIL DATA PENEMPATAN SISWA
-            $placements = PklPlacement::with(['student.user', 'dudika'])
+            $placements = PklPlacement::with(['student.user', 'student.studentClass', 'dudika.user'])
                 ->where('teacher_id', $teacher->id)
                 ->where('status', 'Aktif')
                 ->get();
@@ -79,7 +79,7 @@ class Beranda extends Component
             })->where('is_valid', false)->count();
 
             // D. CEK KELENGKAPAN DUDIKA & BUAT PESAN WA
-            $dudikaList = $placements->pluck('dudika')->filter()->unique('id')->map(function ($d) use ($formatPhone) {
+            $dudikaList = $placements->pluck('dudika')->filter()->unique('id')->map(function ($d) use ($formatPhone, $placements) {
                 $isComplete = !empty($d->head_name);
 
                 $rawPhone = $d->supervisor_phone ?? '';
@@ -96,11 +96,38 @@ class Beranda extends Component
 
                 $waText = "Halo {$sapaan} Pimpinan dari {$d->name},\n\nMohon kesediaannya untuk melengkapi data profil instansi di aplikasi GrisaPKL (grisapkl.smkpgri1giri.sch.id), khususnya data Nama Pimpinan Instansi.\n\nUntuk mempermudah proses login, silakan gunakan detail berikut:\nUsername: {$emailDudika}\nPassword Default: 12345\n\nTerima kasih atas kerjasamanya!";
 
+                // Data detail untuk modal "Detail DUDIKA"
+                $mapsUrl = ($d->latitude && $d->longitude)
+                    ? 'https://www.google.com/maps/search/?api=1&query=' . $d->latitude . ',' . $d->longitude
+                    : ($d->address ? 'https://www.google.com/maps/search/?api=1&query=' . urlencode($d->name . ' ' . $d->address) : null);
+
+                $siswaDisini = $placements->where('dudika_id', $d->id)
+                    ->map(fn ($p) => [
+                        'name'  => $p->student?->user?->name ?? $p->student?->name ?? 'Siswa',
+                        'field' => $p->pkl_field,
+                    ])
+                    ->values()
+                    ->all();
+
                 return [
                     'name' => $d->name,
                     'is_complete' => $isComplete,
                     'phone' => $formattedPhone,
-                    'wa_message' => urlencode($waText)
+                    'wa_message' => urlencode($waText),
+                    'detail' => [
+                        'name'             => $d->name,
+                        'address'          => $d->address,
+                        'head_name'        => $d->head_name,
+                        'head_nip'         => $d->head_nip,
+                        'supervisor_name'  => $d->supervisor_name,
+                        'supervisor_nip'   => $d->supervisor_nip,
+                        'supervisor_phone' => $d->supervisor_phone,
+                        'wa_phone'         => ltrim($formattedPhone, '+'),
+                        'email'            => $d->user?->email,
+                        'maps_url'         => $mapsUrl,
+                        'radius'           => $d->radius,
+                        'students'         => $siswaDisini,
+                    ],
                 ];
             });
             $dudikaPendingCount = $dudikaList->where('is_complete', false)->count();
@@ -138,11 +165,53 @@ class Beranda extends Component
 
                 $waText = "Halo {$studentName}, mohon segera lengkapi data profil kamu di aplikasi GrisaPKL ya.\n\nData yang saat ini masih kosong: *{$missingStr}*.\n\nSegera dilengkapi agar tidak menghambat penulisan laporan jurnal. Terima kasih!";
 
+                // Data detail untuk modal "Data Siswa"
+                $gender = strtoupper((string) $student->gender);
+                $genderFull = in_array($gender, ['L', 'LAKI-LAKI']) ? 'Laki-laki'
+                    : (in_array($gender, ['P', 'PEREMPUAN']) ? 'Perempuan' : $student->gender);
+                $birth = trim(($student->birth_place ?? '') . ($student->birth_date
+                    ? ', ' . Carbon::parse($student->birth_date)->translatedFormat('d F Y') : ''), ', ');
+
+                $detail = [
+                    'name'     => $studentName,
+                    'class'    => $student->studentClass?->name,
+                    'dudika'   => $placement->dudika?->name,
+                    'missing'  => $missing,
+                    'wa_phone' => ltrim($formattedPhone, '+'),
+                    'sections' => [
+                        ['title' => 'Data Pribadi', 'rows' => [
+                            ['label' => 'NIS', 'value' => $student->nis],
+                            ['label' => 'NISN', 'value' => $student->nisn],
+                            ['label' => 'Tempat, Tgl Lahir', 'value' => $birth ?: null],
+                            ['label' => 'Jenis Kelamin', 'value' => $genderFull ?: null],
+                            ['label' => 'Agama', 'value' => $student->religion],
+                            ['label' => 'No. HP', 'value' => $student->phone],
+                            ['label' => 'Alamat', 'value' => $student->address],
+                        ]],
+                        ['title' => 'Data PKL', 'rows' => [
+                            ['label' => 'DUDIKA', 'value' => $placement->dudika?->name],
+                            ['label' => 'Bidang Keahlian', 'value' => $placement->pkl_field],
+                            ['label' => 'Periode', 'value' => ($placement->start_date && $placement->end_date)
+                                ? Carbon::parse($placement->start_date)->translatedFormat('d M Y') . ' s/d ' . Carbon::parse($placement->end_date)->translatedFormat('d M Y')
+                                : null],
+                        ]],
+                        ['title' => 'Data Orang Tua', 'rows' => [
+                            ['label' => 'Nama Ayah', 'value' => $student->father_name],
+                            ['label' => 'Pekerjaan Ayah', 'value' => $student->father_job],
+                            ['label' => 'Nama Ibu', 'value' => $student->mother_name],
+                            ['label' => 'Pekerjaan Ibu', 'value' => $student->mother_job],
+                            ['label' => 'No. HP Ortu', 'value' => $student->parent_phone],
+                            ['label' => 'Alamat Ortu', 'value' => $student->parent_address ?: $student->address],
+                        ]],
+                    ],
+                ];
+
                 return [
                     'name' => $studentName,
                     'is_complete' => $isComplete,
                     'phone' => $formattedPhone,
-                    'wa_message' => urlencode($waText)
+                    'wa_message' => urlencode($waText),
+                    'detail' => $detail,
                 ];
             })->values();
 
@@ -152,16 +221,28 @@ class Beranda extends Component
             // F. CEK ABSENSI / JURNAL HARI INI
             // ==========================================
             $today = Carbon::today();
-            $attendanceList = $placements->filter(function ($placement) {
-                return $placement->student !== null;
-            })->map(function ($placement) use ($formatPhone, $today) {
+
+            // Hanya siswa yang HARI INI masih dalam periode PKL (start_date s/d end_date).
+            // Siswa yang sudah selesai / belum mulai PKL tidak perlu absen.
+            $sedangPkl = $placements->filter(function ($placement) use ($today) {
+                if ($placement->student === null) return false;
+                if ($placement->start_date && $today->lt(Carbon::parse($placement->start_date)->startOfDay())) return false;
+                if ($placement->end_date && $today->gt(Carbon::parse($placement->end_date)->startOfDay())) return false;
+                return true;
+            });
+
+            // Ambil jurnal hari ini sekaligus (1 query, bukan per siswa)
+            $jurnalHariIni = Journal::whereIn('pkl_placement_id', $sedangPkl->pluck('id'))
+                ->whereDate('date', $today)
+                ->get()
+                ->keyBy('pkl_placement_id');
+
+            $attendanceList = $sedangPkl->map(function ($placement) use ($formatPhone, $jurnalHariIni) {
                 $student = $placement->student;
                 $studentName = $student->user->name ?? 'Siswa';
 
                 // PERBAIKAN 1: Gunakan kolom 'date' untuk mencari data hari ini
-                $absenHariIni = Journal::where('pkl_placement_id', $placement->id)
-                    ->whereDate('date', $today)
-                    ->first();
+                $absenHariIni = $jurnalHariIni->get($placement->id);
 
                 // PERBAIKAN 2: Gunakan kolom 'attend_status' sesuai struktur tabelmu
                 $statusAbsen = $absenHariIni ? $absenHariIni->attend_status : 'Belum Absen';
